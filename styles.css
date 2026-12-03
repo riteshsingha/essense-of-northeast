@@ -1909,6 +1909,11 @@ kbd {
 
 /* Tablet Portrait & Compact Desktop (<= 960px) */
 @media (max-width: 960px) {
+    .app-header {
+        display: flex;
+        justify-content: space-between;
+    }
+
     .header-center {
         display: none;
     }
@@ -2182,6 +2187,8 @@ kbd {
 /* Short Landscape Viewports */
 @media (max-height: 520px) and (orientation: landscape) {
     .app-header {
+        display: flex;
+        justify-content: space-between;
         top: max(8px, env(safe-area-inset-top));
         padding: 0 16px;
     }
