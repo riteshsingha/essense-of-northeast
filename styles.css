@@ -412,10 +412,6 @@ input:focus-visible,
     transform: scale(0.98);
 }
 
-.brand-compact-short {
-    display: none;
-}
-
 /* Center Live Clock (Clean Borderless Sky Typography) */
 .header-center {
     justify-self: center;
@@ -1897,14 +1893,6 @@ kbd {
     .clock-divider:last-of-type {
         display: none;
     }
-
-    .brand-compact-full {
-        display: none;
-    }
-
-    .brand-compact-short {
-        display: inline;
-    }
 }
 
 /* Tablet Portrait & Compact Desktop (<= 960px) */
@@ -1970,7 +1958,7 @@ kbd {
     }
 
     .brand-wordmark-btn {
-        font-size: 17px;
+        font-size: 16px;
         padding: 0 12px;
     }
 
@@ -2146,6 +2134,12 @@ kbd {
 @media (max-width: 480px) {
     .app-header {
         padding: 0 12px;
+    }
+
+    .brand-wordmark-btn {
+        font-size: 14.5px;
+        height: 32px;
+        padding: 0 11px;
     }
 
     .header-right,
