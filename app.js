@@ -390,6 +390,7 @@ function cycleRepeatMode() {
 
 // --- 12b. Shuffle Mode System ---
 let isShuffleOn = readStored('eon-shuffle', 'false') === 'true';
+const shuffleHistory = [];
 
 function applyShuffleState() {
     if (shuffleBtn) {
@@ -406,8 +407,10 @@ function applyShuffleState() {
         studioShuffleBtn.title = label;
         studioShuffleBtn.setAttribute('aria-label', label);
     }
+    // Keep YouTube's internal playlist order sequential so Queue indices always match playVideoAt(index).
+    // Randomization is handled directly by playNextTrack() / shuffleHistory.
     if (player && typeof player.setShuffle === 'function') {
-        try { player.setShuffle(isShuffleOn); } catch (e) { /* ignore */ }
+        try { player.setShuffle(false); } catch (e) { /* ignore */ }
     }
 }
 
@@ -420,14 +423,16 @@ function toggleShuffle() {
 
 function playNextTrack() {
     if (!player) return;
-    if (isShuffleOn && cachedPlaylistData.length > 1) {
+    const playlist = typeof player.getPlaylist === 'function' ? player.getPlaylist() : [];
+    if (isShuffleOn && playlist && playlist.length > 1) {
         const curIndex = (typeof player.getPlaylistIndex === 'function') ? player.getPlaylistIndex() : -1;
+        if (curIndex >= 0) shuffleHistory.push(curIndex);
         let nextIndex;
         let attempts = 0;
         do {
-            nextIndex = Math.floor(Math.random() * cachedPlaylistData.length);
+            nextIndex = Math.floor(Math.random() * playlist.length);
             attempts++;
-        } while (nextIndex === curIndex && attempts < 10);
+        } while (nextIndex === curIndex && attempts < 12);
         player.playVideoAt(nextIndex);
     } else {
         player.nextVideo();
@@ -436,7 +441,12 @@ function playNextTrack() {
 
 function playPrevTrack() {
     if (!player) return;
-    player.previousVideo();
+    if (isShuffleOn && shuffleHistory.length > 0) {
+        const prevIndex = shuffleHistory.pop();
+        player.playVideoAt(prevIndex);
+    } else {
+        player.previousVideo();
+    }
 }
 
 if (shuffleBtn) shuffleBtn.addEventListener('click', toggleShuffle);
@@ -635,7 +645,9 @@ function onPlayerError(event) {
     if (trackTitle) trackTitle.textContent = "Skipping restricted track…";
 
     setTimeout(() => {
-        if (player && typeof player.nextVideo === 'function') {
+        if (isShuffleOn) {
+            playNextTrack();
+        } else if (player && typeof player.nextVideo === 'function') {
             player.nextVideo();
         }
         setTimeout(() => { skipInProgress = false; }, 350);
@@ -815,12 +827,15 @@ function loadPlaylistSidebar() {
         const trackEl = document.createElement('div');
         trackEl.className = 'track-item';
         trackEl.id = `sidebar-track-${index}`;
+        trackEl.dataset.videoId = id;
         trackEl.setAttribute('role', 'listitem');
         trackEl.setAttribute('tabindex', '0');
 
         trackEl.addEventListener('click', () => {
-            if (trackEl.classList.contains('restricted')) return;
-            player.playVideoAt(index);
+            if (trackEl.classList.contains('restricted') || !player) return;
+            const livePlaylist = typeof player.getPlaylist === 'function' ? player.getPlaylist() : null;
+            const targetIndex = livePlaylist ? livePlaylist.indexOf(id) : index;
+            player.playVideoAt(targetIndex >= 0 ? targetIndex : index);
         });
 
         trackEl.addEventListener('keydown', (e) => {
@@ -962,12 +977,15 @@ if (searchClearBtn) {
 }
 
 function highlightCurrentSidebarTrack() {
-    if (!playlistTracksLoaded || !player || typeof player.getPlaylistIndex !== 'function') return;
-    const currentIndex = player.getPlaylistIndex();
+    if (!playlistTracksLoaded || !player) return;
+    const videoData = typeof player.getVideoData === 'function' ? player.getVideoData() : null;
+    const activeVideoId = videoData && videoData.video_id ? videoData.video_id : null;
+    const currentIndex = typeof player.getPlaylistIndex === 'function' ? player.getPlaylistIndex() : -1;
 
     const allTracks = document.querySelectorAll('.track-item');
     allTracks.forEach((el, index) => {
-        if (index === currentIndex) {
+        const isMatch = activeVideoId ? el.dataset.videoId === activeVideoId : index === currentIndex;
+        if (isMatch) {
             el.classList.add('active');
             el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         } else {
