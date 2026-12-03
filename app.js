@@ -1,6 +1,6 @@
 // ==========================================================================
-// ESSENCE OF NORTHEAST — APPLICATION CONTROLLER
-// Ambient Radio • Procedural Nature Soundscapes • Studio Mode • Favorites
+// THE ESSENCE OF NORTHEAST — APPLICATION CONTROLLER
+// Curated Radio • Studio Mode • Eight Sisters • Queue & Favorites
 // ==========================================================================
 
 // --- 1. Preference Storage Helper ---
@@ -64,20 +64,15 @@ function updateLiveTime() {
 setInterval(updateLiveTime, 1000);
 updateLiveTime();
 
-// --- 4. Theme & Atmosphere System (Light / Dark Scenic Backgrounds) ---
+// --- 4. Theme System (Light / Dark Scenic Backgrounds) ---
 const THEME_KEY = 'eon-theme';
 const THEME_MODE_KEY = 'eon-theme-mode'; // 'auto' | 'manual'
-const THEME_COLORS = { light: '#12151c', dark: '#07080c' };
+const THEME_COLORS = { light: '#F4EFE5', dark: '#161A17' };
 const themeToggle = document.getElementById('theme-toggle');
 const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 const darkSchemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-const atmoBtnDay = document.getElementById('atmo-btn-day');
-const atmoBtnNight = document.getElementById('atmo-btn-night');
-const atmoBtnAuto = document.getElementById('atmo-btn-auto');
-const atmoBadge = document.getElementById('current-phase-badge');
-
-let atmoMode = readStored(THEME_MODE_KEY, 'auto');
+let themeMode = readStored(THEME_MODE_KEY, 'auto');
 
 function getAutoTheme() {
     const hour = new Date().getHours();
@@ -88,68 +83,33 @@ function currentTheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 }
 
-function updateAtmoPills(theme, mode) {
-    if (atmoBtnDay) atmoBtnDay.classList.toggle('active', mode === 'manual' && theme === 'light');
-    if (atmoBtnNight) atmoBtnNight.classList.toggle('active', mode === 'manual' && theme === 'dark');
-    if (atmoBtnAuto) atmoBtnAuto.classList.toggle('active', mode === 'auto');
-    if (atmoBadge) {
-        atmoBadge.textContent = mode === 'auto'
-            ? `Auto (${theme === 'dark' ? 'Night' : 'Day'})`
-            : `${theme === 'dark' ? 'Night' : 'Day'}`;
-    }
-}
-
-function applyTheme(theme, mode = atmoMode) {
-    atmoMode = mode;
+function applyTheme(theme, mode = themeMode) {
+    themeMode = mode;
     writeStored(THEME_MODE_KEY, mode);
     writeStored(THEME_KEY, theme);
 
     document.documentElement.setAttribute('data-theme', theme);
     if (themeColorMeta) themeColorMeta.setAttribute('content', THEME_COLORS[theme]);
 
-    const label = theme === 'dark' ? 'Switch to daylight mode [T]' : 'Switch to night mode [T]';
+    const label = theme === 'dark' ? 'Switch to light mode [T]' : 'Switch to dark mode [T]';
     if (themeToggle) {
         themeToggle.setAttribute('aria-label', label);
         themeToggle.setAttribute('aria-pressed', theme === 'dark');
         themeToggle.title = label;
     }
-
-    updateAtmoPills(theme, mode);
 }
 
 if (themeToggle) {
     themeToggle.addEventListener('click', () => {
         const next = currentTheme() === 'dark' ? 'light' : 'dark';
         applyTheme(next, 'manual');
-        showToast(next === 'dark' ? 'Night atmosphere enabled' : 'Daylight atmosphere enabled');
-    });
-}
-
-if (atmoBtnDay) {
-    atmoBtnDay.addEventListener('click', () => {
-        applyTheme('light', 'manual');
-        showToast('Daylight atmosphere enabled');
-    });
-}
-
-if (atmoBtnNight) {
-    atmoBtnNight.addEventListener('click', () => {
-        applyTheme('dark', 'manual');
-        showToast('Night atmosphere enabled');
-    });
-}
-
-if (atmoBtnAuto) {
-    atmoBtnAuto.addEventListener('click', () => {
-        const autoTheme = getAutoTheme();
-        applyTheme(autoTheme, 'auto');
-        showToast(`⏱️ Auto atmosphere synced (${autoTheme === 'dark' ? 'Night' : 'Day'})`);
+        showToast(next === 'dark' ? 'Dark mode enabled' : 'Light mode enabled');
     });
 }
 
 if (darkSchemeQuery) {
     const onSchemeChange = (e) => {
-        if (atmoMode === 'auto') {
+        if (themeMode === 'auto') {
             applyTheme(e.matches ? 'dark' : 'light', 'auto');
         }
     };
@@ -161,127 +121,16 @@ if (darkSchemeQuery) {
 }
 
 // Initial theme application
-const initialTheme = (atmoMode === 'auto')
+const initialTheme = (themeMode === 'auto')
     ? getAutoTheme()
-    : (readStored(THEME_KEY, 'dark') === 'light' ? 'light' : 'dark');
-applyTheme(initialTheme, atmoMode);
+    : (readStored(THEME_KEY, 'light') === 'dark' ? 'dark' : 'light');
+applyTheme(initialTheme, themeMode);
 
-// --- 5. Weather Particle Canvas Initialization ---
-const weatherCanvas = document.getElementById('weather-canvas');
-if (weatherCanvas && window.ambientEngine) {
-    window.ambientEngine.initCanvas(weatherCanvas);
-}
-
-// --- 6. Zen Mode (Wallpaper Immersion Focus) ---
-const zenBtn = document.getElementById('zen-btn');
-const zenExitBtn = document.getElementById('zen-exit-btn');
-
-function toggleZenMode(enable) {
-    const shouldEnable = enable !== undefined ? enable : !document.body.classList.contains('zen-mode');
-    document.body.classList.toggle('zen-mode', shouldEnable);
-    if (zenBtn) zenBtn.setAttribute('aria-pressed', shouldEnable);
-
-    if (shouldEnable) {
-        closeAllPanels();
-        showToast('Zen Mode active • Press Z or Esc to exit', 3200);
-    } else {
-        showToast('UI restored');
-    }
-}
-
-if (zenBtn) zenBtn.addEventListener('click', () => toggleZenMode());
-if (zenExitBtn) zenExitBtn.addEventListener('click', () => toggleZenMode(false));
-
-// --- 7. Sleep Timer System ---
-const sleepTimerBtn = document.getElementById('sleep-timer-btn');
-const sleepTimerLabel = document.getElementById('sleep-timer-label');
-const sleepTimerMenu = document.getElementById('sleep-timer-menu');
-const timerOptions = document.querySelectorAll('.timer-opt');
-
-let sleepTimerInterval = null;
-let sleepTimeRemaining = 0; // seconds
-
-function toggleSleepTimerMenu(force) {
-    if (!sleepTimerMenu) return;
-    const isOpen = force !== undefined ? force : !sleepTimerMenu.classList.contains('open');
-    sleepTimerMenu.classList.toggle('open', isOpen);
-    if (sleepTimerBtn) sleepTimerBtn.setAttribute('aria-expanded', isOpen);
-}
-
-if (sleepTimerBtn) {
-    sleepTimerBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleSleepTimerMenu();
-    });
-}
-
-document.addEventListener('click', (e) => {
-    if (sleepTimerMenu && !sleepTimerMenu.contains(e.target) && e.target !== sleepTimerBtn) {
-        toggleSleepTimerMenu(false);
-    }
-});
-
-timerOptions.forEach(opt => {
-    opt.addEventListener('click', () => {
-        const minutes = parseInt(opt.getAttribute('data-minutes'), 10);
-        timerOptions.forEach(o => o.classList.toggle('active', o === opt));
-        setSleepTimer(minutes);
-        toggleSleepTimerMenu(false);
-    });
-});
-
-function setSleepTimer(minutes) {
-    clearInterval(sleepTimerInterval);
-    if (minutes <= 0) {
-        sleepTimeRemaining = 0;
-        if (sleepTimerLabel) sleepTimerLabel.textContent = 'Timer';
-        if (sleepTimerBtn) sleepTimerBtn.classList.remove('active');
-        showToast('Sleep timer turned off');
-        return;
-    }
-
-    sleepTimeRemaining = minutes * 60;
-    if (sleepTimerBtn) sleepTimerBtn.classList.add('active');
-    updateSleepTimerBadge();
-    showToast(`Sleep timer set for ${minutes} minutes`);
-
-    sleepTimerInterval = setInterval(() => {
-        sleepTimeRemaining--;
-        if (sleepTimeRemaining <= 0) {
-            clearInterval(sleepTimerInterval);
-            triggerSleepTimerShutdown();
-        } else {
-            updateSleepTimerBadge();
-        }
-    }, 1000);
-}
-
-function updateSleepTimerBadge() {
-    if (!sleepTimerLabel) return;
-    const m = Math.ceil(sleepTimeRemaining / 60);
-    sleepTimerLabel.textContent = `${m}m`;
-}
-
-function triggerSleepTimerShutdown() {
-    if (sleepTimerBtn) sleepTimerBtn.classList.remove('active');
-    if (sleepTimerLabel) sleepTimerLabel.textContent = 'Timer';
-    timerOptions.forEach(o => o.classList.toggle('active', o.getAttribute('data-minutes') === '0'));
-
-    showToast('Sleep timer ended', 4000);
-    if (player && typeof player.pauseVideo === 'function') {
-        player.pauseVideo();
-    }
-}
-
-// --- 8. Side Panels & Drawers Management ---
+// --- 5. Side Panels & Drawers Management ---
 const sidebarScrim = document.getElementById('sidebar-scrim');
 const playlistSidebar = document.getElementById('playlist-sidebar');
 const playlistBtn = document.getElementById('playlist-btn');
 const closeSidebarBtn = document.getElementById('close-sidebar');
-
-const soundscapeBtn = document.getElementById('soundscape-btn');
-const soundscapePanel = document.getElementById('soundscape-panel');
-const closeSoundscapeBtn = document.getElementById('close-soundscape-btn');
 
 const exploreBtn = document.getElementById('explore-btn');
 const explorePanel = document.getElementById('explore-panel');
@@ -299,7 +148,6 @@ const albumArtDeck = document.getElementById('album-art-deck');
 
 function closeAllPanels() {
     if (playlistSidebar) playlistSidebar.classList.remove('open');
-    if (soundscapePanel) soundscapePanel.classList.remove('open');
     if (explorePanel) explorePanel.classList.remove('open');
     if (shortcutsModal) shortcutsModal.classList.remove('open');
     if (sidebarScrim) sidebarScrim.classList.remove('visible');
@@ -324,17 +172,6 @@ if (playlistBtn) {
     });
 }
 if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeAllPanels);
-
-if (soundscapeBtn) {
-    soundscapeBtn.addEventListener('click', () => {
-        if (soundscapePanel && soundscapePanel.classList.contains('open')) {
-            closeAllPanels();
-        } else {
-            openPanel(soundscapePanel);
-        }
-    });
-}
-if (closeSoundscapeBtn) closeSoundscapeBtn.addEventListener('click', closeAllPanels);
 
 if (exploreBtn) {
     exploreBtn.addEventListener('click', () => {
@@ -368,47 +205,6 @@ if (studioExpandBtn) studioExpandBtn.addEventListener('click', () => toggleStudi
 if (albumArtDeck) albumArtDeck.addEventListener('click', () => toggleStudioView(true));
 if (brandPill) brandPill.addEventListener('click', () => toggleStudioView(true));
 if (closeStudioBtn) closeStudioBtn.addEventListener('click', () => toggleStudioView(false));
-
-// --- 9. Nature Soundscapes & Weather Handlers ---
-const soundFaders = ['rain', 'fire', 'stream', 'crickets'];
-
-soundFaders.forEach(type => {
-    const fader = document.getElementById(`fader-${type}`);
-    const valDisplay = document.getElementById(`val-${type}`);
-    if (fader) {
-        fader.addEventListener('input', (e) => {
-            const val = parseInt(e.target.value, 10);
-            if (valDisplay) valDisplay.textContent = `${val}%`;
-            if (window.ambientEngine) {
-                window.ambientEngine.setSoundVolume(type, val);
-            }
-        });
-    }
-});
-
-// Monastery Bell Chime
-const monasteryBellBtn = document.getElementById('monastery-bell-btn');
-if (monasteryBellBtn) {
-    monasteryBellBtn.addEventListener('click', () => {
-        if (window.ambientEngine) {
-            window.ambientEngine.playMonasteryBowl();
-            showToast('Tawang Monastery chime resonant');
-        }
-    });
-}
-
-// Weather Effect Pills
-const weatherPills = document.querySelectorAll('.weather-pill');
-weatherPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-        const effect = pill.getAttribute('data-weather');
-        weatherPills.forEach(p => p.classList.toggle('active', p === pill));
-        if (window.ambientEngine) {
-            window.ambientEngine.setWeatherEffect(effect);
-            showToast(`Atmosphere: ${pill.textContent}`);
-        }
-    });
-});
 
 // --- 10. Favorites System (localStorage) ---
 const FAVORITES_KEY = 'eon-favorites';
@@ -1279,16 +1075,6 @@ window.addEventListener('keydown', (e) => {
             toggleFavoriteCurrentTrack();
             break;
 
-        case 's':
-        case 'S': // S: Soundscape panel
-            e.preventDefault();
-            if (soundscapePanel && soundscapePanel.classList.contains('open')) {
-                closeAllPanels();
-            } else {
-                openPanel(soundscapePanel);
-            }
-            break;
-
         case 'e':
         case 'E': // E: Explore panel
             e.preventDefault();
@@ -1322,30 +1108,20 @@ window.addEventListener('keydown', (e) => {
             if (themeToggle) themeToggle.click();
             break;
 
-        case 'z':
-        case 'Z': // Z: Zen mode toggle
-            e.preventDefault();
-            toggleZenMode();
-            break;
-
         case '?': // ?: Shortcuts help
             e.preventDefault();
             openPanel(shortcutsModal);
             break;
 
-        case 'Escape': // Escape: Close modals / drawers / Studio / Zen
+        case 'Escape': // Escape: Close modals / drawers / Studio
             if (studioView && studioView.classList.contains('open')) {
                 toggleStudioView(false);
             } else if (shortcutsModal && shortcutsModal.classList.contains('open')) {
                 closeAllPanels();
             } else if (playlistSidebar && playlistSidebar.classList.contains('open')) {
                 closeAllPanels();
-            } else if (soundscapePanel && soundscapePanel.classList.contains('open')) {
-                closeAllPanels();
             } else if (explorePanel && explorePanel.classList.contains('open')) {
                 closeAllPanels();
-            } else if (document.body.classList.contains('zen-mode')) {
-                toggleZenMode(false);
             }
             break;
     }
@@ -1354,7 +1130,7 @@ window.addEventListener('keydown', (e) => {
 // Fallback message if YouTube API fails to connect after 8s
 setTimeout(() => {
     if (!playerIsReady && trackTitle) {
-        trackTitle.textContent = "Connecting to audio stream…";
+        trackTitle.textContent = "The Essence of Northeast";
         if (trackArtist) trackArtist.textContent = "Tap play once ready";
     }
 }, 8000);
